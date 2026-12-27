@@ -1,0 +1,81 @@
+OpenDoors gave up on a socket that took nothing for one second and dropped the
+rest of the output.  Now it waits up to 30 seconds for the line to move again.
+
+diff --git a/src/ODCom.c b/src/ODCom.c
+index 5be62a5..7eebb52 100644
+--- a/src/ODCom.c
++++ b/src/ODCom.c
+@@ -90,6 +90,10 @@
+ #include "ODCom.h"
+ #include "ODSync.h"
+ #include "ODUtil.h"
++
++/* A socket's caller may take nothing for a moment: a slow line, a server that
++ * relays.  Giving up after one second cut long output off in the middle. */
++#define SEND_STALL_SECONDS 30
+ #ifdef ODPLAT_DOS32
+ #include "OD32Foss.h"
+ #endif
+@@ -3444,6 +3448,7 @@ keep_going:
+ 		{
+ 			int		send_ret;
+ 			int     socket_error;
++			int     nStalled = 0;   /* seconds without room for more */
+ #ifdef ODPLAT_WIN32
+ 			fd_set	socket_set;
+ 			struct	timeval tv;
+@@ -3466,6 +3471,8 @@ keep_going:
+ 				if(select_ret == SOCKET_ERROR
+ 				   && WSAGetLastError() == WSAEINTR)
+ 					continue;
++				if(select_ret == 0 && ++nStalled < SEND_STALL_SECONDS)
++					continue;
+ 				if(select_ret != 1)
+ 					return(kODRCGeneralFailure);
+ 				break;
+@@ -3475,7 +3482,8 @@ keep_going:
+ 				pfd.fd = pPortInfo->socket;
+ 				pfd.events = POLLOUT | POLLHUP;
+ 				i = poll(&pfd, 1, 1000);
+-			} while(i == -1 && errno == EINTR);
++			} while((i == -1 && errno == EINTR)
++			   || (i == 0 && ++nStalled < SEND_STALL_SECONDS));
+ 			if (i == 0)
+ 				return (kODRCGeneralFailure);
+ 			else if (i == -1 || !(pfd.revents & POLLOUT))
+@@ -4129,6 +4137,7 @@ try_again:
+ 			int     send_ret;
+ 			int     socket_error;
+ 			int     nSent = 0;
++			int     nStalled = 0;   /* seconds without room for more */
+ #ifdef ODPLAT_WIN32
+ 			fd_set	socket_set;
+ 			struct	timeval tv;
+@@ -4152,6 +4161,9 @@ try_again:
+ 					if(select_ret == SOCKET_ERROR
+ 					   && WSAGetLastError() == WSAEINTR)
+ 						continue;
++					if(select_ret == 0
++					   && ++nStalled < SEND_STALL_SECONDS)
++						continue;
+ 					if(select_ret != 1) {
+ 						if(pTelnetBuffer != NULL) free(pTelnetBuffer);
+ 						if(pConvertedBuffer != NULL) free(pConvertedBuffer);
+@@ -4164,7 +4176,8 @@ try_again:
+ 					pfd.fd = pPortInfo->socket;
+ 					pfd.events = POLLOUT | POLLHUP;
+ 					i = poll(&pfd, 1, 1000);
+-				} while(i == -1 && errno == EINTR);
++				} while((i == -1 && errno == EINTR)
++				   || (i == 0 && ++nStalled < SEND_STALL_SECONDS));
+ 				if(i != 1 || !(pfd.revents & POLLOUT)) {
+ 					if(pTelnetBuffer != NULL) free(pTelnetBuffer);
+ 					if(pConvertedBuffer != NULL) free(pConvertedBuffer);
+@@ -4176,6 +4189,7 @@ try_again:
+ 				   nSize - nSent, 0);
+ 				if(send_ret > 0) {
+ 					nSent += send_ret;
++					nStalled = 0;
+ 					continue;
+ 				}
+ 				if(send_ret == 0) {

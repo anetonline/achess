@@ -1,0 +1,11 @@
+ANetCHESS v3.0.0 - Chess for your BBS
+-------------------------------------------
+HD board, music & sounds (SyncTERM 2.0),
+24-bit, 256 & 16 colors, mouse support
+* Six computer levels, hints, take-backs
+* Play other callers: live or by turns
+* Daily Challenge, same on every BBS
+* InterBBS leaderboards (A-Net Score Hub)
+* Every move saved, even on a hang-up
+Win 32/64, Linux, Pi, FreeBSD, macOS
+MIT license.       StingRay, A-Net Online

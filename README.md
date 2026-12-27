@@ -1,25 +1,80 @@
-A-NET SYNCHRONET ANSI CHESS v.251
-by StingRay @ A-Net Online BBS
+# ANetCHESS 3.0
 
-A full-featured ANSI Chess game for Synchronet BBS!
-Play vs Computer or Player-vs-Player with save/load, 
-high scores, and ANSI/ASCII displays.
+**Chess for BBS systems** - by StingRay, A-Net Online BBS
+(telnet `bbs.a-net.online:1337`, web `a-net.fyi`)
 
-★ Now supports INTERBBS leagues! ★
-Exchange scores and messages with other BBSes using
-easy packet transfers (BinkP/mailers supported).
+![ANetCHESS](docs/images/title.png)
 
-Features:
-- Computer AI (easy/medium/hard)
-- Player-vs-Player mode
-- High scores (local & InterBBS)
-- Game saving & loading per user
-- InterBBS messaging (send/receive)
-- Easy configuration for your BBS league
+| | |
+|---|---|
+| ![The board in HD](docs/images/board.png) | ![256 colors](docs/images/board-256.png) |
+| The board in HD (SyncTERM 2.0) | The same game in 256 colors |
+| ![The Daily Challenge](docs/images/daily.png) | ![Leaders](docs/images/leaders.png) |
+| The Daily Challenge | Your BBS beside all the others |
 
-Sysop: StingRay
-A-Net Online BBS
-HTTP://a-net.fyi
-Telnet: bbs.a-net.online:1337
+- **Six computer players**, from Rookie to Master, with hints and take-backs in
+  practice games.
+- **Matches between callers:** live between two nodes, or a move at a time over
+  days. Same match, either way.
+- **Daily Challenge:** three quick checkmates, the same on every BBS.
+- **InterBBS leaderboards** through the A-Net Score Hub: career, best day, and
+  today's challenge.
+- **All the rules**, draws included, checked against another chess program over
+  2.9 million positions.
+- **HD board, music and sounds** in SyncTERM 2.0; 24-bit, 256 and 16 colors
+  everywhere else.
+- Mouse, arrows, or typed moves (`e2e4`, `Nf3`, `O-O`). Legal moves are shown.
+- **Every move is saved.** A dropped call loses nothing.
+- One program, nothing else to install. Windows 32- and 64-bit, Linux x86-64,
+  Raspberry Pi (ARM64), FreeBSD and macOS. DOOR32.SYS and every other drop file
+  [OpenDoors](https://github.com/RealDeuce/OpenDoors) understands.
 
-The ultimate InterBBS chess experience!  https://a-net-online.lol/achess
+## Installing
+
+Get the file for your system from the
+[releases](https://github.com/anetonline/achess/releases), unpack it into a
+folder of its own, and point your BBS at it:
+
+    anetchess -D path/to/door32.sys
+    anetchess -L                             try it in your own terminal
+    anetchess -hub enroll "Your BBS Name"    join the InterBBS leaderboards (optional)
+
+| Document | For |
+|---|---|
+| [docs/INSTALLATION.md](docs/INSTALLATION.md) | Sysops: Synchronet, Mystic, ENiGMA and others; upgrading |
+| [docs/INTERBBS_SETUP.md](docs/INTERBBS_SETUP.md) | Sysops: sharing scores, and what everything is worth |
+| [docs/PLAYING.md](docs/PLAYING.md) | Players |
+| [docs/BUILDING.md](docs/BUILDING.md) | Building from source |
+
+**Upgrading from 2.x:** replace the program. Points, saved games and matches in
+progress carry over.
+
+**The JavaScript version** for Synchronet that used to live here is retired. Its
+last state is under the tag `js-final`.
+
+## What's new in 3.0
+
+- New HD, 24-bit and 256-color boards, music, sounds and mouse.
+- A new computer player with six levels (there were three).
+- Matches are live when both players are on, with chat, draw offers, and a way
+  out when the other player never comes back.
+- The Daily Challenge, and its InterBBS board.
+- Games are saved after every move, not only when you ask.
+- You choose what a pawn becomes; it was always a queen.
+- Draws by repetition, fifty moves and too few men are recognized everywhere.
+
+Fixed:
+
+- Two nodes could erase each other's match moves.
+- A checkmate in a match only counted once the loser looked at it.
+- A match could be started against a name that didn't exist.
+- One score refused by the hub held up all the scores behind it.
+
+Never commit `hub/sync.json`, player data or `data/`.
+
+## License
+
+ANetCHESS is released under the MIT license, copyright (c) 2026 Jerry Reed
+(StingRay): see [LICENSE](LICENSE). OpenDoors is under the GNU LGPL 2.1, and
+parts of the rules came from chess.js (BSD): see [THIRD-PARTY.txt](THIRD-PARTY.txt).
+All art, music and sounds were made for this game.

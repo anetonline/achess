@@ -1,0 +1,10 @@
+build*/
+releases/
+from-pc/
+old-src/
+dev/
+/data/
+/saves/
+/hub/
+anetchess.cfg
+__pycache__/

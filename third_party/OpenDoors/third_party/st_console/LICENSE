@@ -1,0 +1,58 @@
+Except where a file contains a different license notice, original material in
+this directory is licensed as follows:
+
+The Land of Devastation artwork is (c) Scott Baker and appears with his
+on-screen copyright notice. The source archives and picture credits are
+identified in `src/terminal/lod/assets/NOTICE.txt` and `PICTURES.IDX`.
+
+The Metal Knights VGA 0.83 beta client resources are copyright 1993–94
+David Vincent. The original shareware terminal archive and distribution
+notice are in `src/terminal/mk/assets/`.
+
+The Atari Thieves' Guild artwork, sound bank and game text come from Mythyn
+Software's Emulator V2.0. The original release notice is in
+`src/terminal/thieves_guild/READ_ME.DOC` and the in-program Licenses viewer.
+
+The original BIG V100 CHR font data retain their 1987 Borland International
+copyright notices in the bundled headers. Their byte identities and source
+provenance are documented in `src/terminal/big/fonts/README.md`; surrounding
+C/CMake code has its own license notices.
+
+All builds include SyncTERM Emoji, rasterized from Noto Emoji under the SIL
+Open Font License 1.1. Its copyright notice and full license are retained in
+`src/fonts/builtin/LICENSE.NOTO-EMOJI` and the in-program Licenses viewer.
+
+When `SYNCTERM_ENABLE_UNIFONT` is enabled, the executable includes the
+SyncTERM Unicode font, derived from GNU Unifont and UNSCII, under the SIL
+Open Font License 1.1. See `src/fonts/unifont/UPSTREAM.md` and
+`src/fonts/unifont/LICENSE.OFL-1.1` for its copyright notices and full license.
+Bundled notices are available in the program under SyncTERM Settings > Licenses.
+
+The protocol-checksum component in src/base/md5/ is derived from the RSA Data
+Security, Inc. MD5 Message-Digest Algorithm and retains that component's
+separate notice in src/base/md5/LICENSE.
+
+Copyright (c) 2026 Stephen Hurd
+All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are met:
+
+1. Redistributions of source code must retain the above copyright notice,
+   this list of conditions and the following disclaimer.
+
+2. Redistributions in binary form must reproduce the above copyright notice,
+   this list of conditions and the following disclaimer in the documentation
+   and/or other materials provided with the distribution.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
+AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE
+ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE
+LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR
+CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF
+SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS
+INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN
+CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)
+ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
+POSSIBILITY OF SUCH DAMAGE.

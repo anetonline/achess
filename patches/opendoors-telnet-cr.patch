@@ -1,0 +1,78 @@
+--- a/src/ODCom.c	2026-12-08 12:53:12.886347998 -0500
++++ b/src/ODCom.c	2026-12-08 12:53:12.888348004 -0500
+@@ -169,6 +169,18 @@
+ #define TELNET_DONT     254
+ #define TELNET_IAC      255
+ 
++/* A telnet CR is held to see whether CR LF or CR NUL follows.  When no
++ * further byte is waiting, deliver the CR now (many clients send a bare CR
++ * for Enter) and swallow a LF/NUL that may still arrive later. */
++#define TELNET_FLUSH_HELD_CR(pPortInfo, pbtNext)                      \
++   if((pPortInfo)->bTelnetSocket                                      \
++      && (pPortInfo)->TelnetInputState == kTelnetInputCR)             \
++   {                                                                  \
++      (pPortInfo)->TelnetInputState = kTelnetInputCRDelivered;        \
++      *(pbtNext) = '\r';                                              \
++      return(kODRCSuccess);                                           \
++   }
++
+ typedef enum
+ {
+    kTelnetInputData,
+@@ -176,7 +188,8 @@
+    kTelnetInputNegotiation,
+    kTelnetInputSubnegotiation,
+    kTelnetInputSubnegotiationIAC,
+-   kTelnetInputCR
++   kTelnetInputCR,
++   kTelnetInputCRDelivered
+ } tTelnetInputState;
+ #endif
+ 
+@@ -3003,13 +3016,19 @@
+                   return(kODRCGeneralFailure);
+                }
+                if(select_ret == 0)
++               {
++                  TELNET_FLUSH_HELD_CR(pPortInfo, pbtNext);
+                   return(kODRCNothingWaiting);
++               }
+ #else
+                pfd.fd = pPortInfo->socket;
+                pfd.events = POLLIN | POLLHUP;
+                i = poll(&pfd, 1, bWait ? -1 : wait);
+                if(i == 0)
++               {
++                  TELNET_FLUSH_HELD_CR(pPortInfo, pbtNext);
+                   return(kODRCNothingWaiting);
++               }
+                if(i == -1 || !(pfd.revents & POLLIN))
+                {
+                   if(pPortInfo->bTelnetSocket)
+@@ -3038,7 +3057,10 @@
+                      return(kODRCGeneralFailure);
+                   }
+                   if(!bWait)
++                  {
++                     TELNET_FLUSH_HELD_CR(pPortInfo, pbtNext);
+                      return(kODRCNothingWaiting);
++                  }
+ #ifdef OD_THREAD_SUPPORT
+                   ODThreadSleep(50);
+ #else
+@@ -3126,6 +3148,15 @@
+                   }
+                   return(kODRCSuccess);
+ 
++               case kTelnetInputCRDelivered:
++                  /* the CR already went out; drop the LF/NUL of its pair */
++                  pPortInfo->TelnetInputState = kTelnetInputData;
++                  if(btReceived == '\n' || btReceived == '\0')
++                     continue;
++                  pPortInfo->bTelnetInputReplay = TRUE;
++                  pPortInfo->btTelnetInputReplay = btReceived;
++                  continue;
++
+                default:
+                   pPortInfo->TelnetInputState = kTelnetInputData;
+                   continue;
