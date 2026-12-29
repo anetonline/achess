@@ -1,7 +1,6 @@
 # ANetCHESS 3.0
 
 **Chess for BBS systems** - by StingRay, A-Net Online BBS
-(telnet `bbs.a-net.online:1337`, web `a-net.fyi`)
 
 ![ANetCHESS](docs/images/title.png)
 
