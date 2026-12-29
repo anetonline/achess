@@ -51,6 +51,12 @@ progress carry over.
 **The JavaScript version** for Synchronet that used to live here is retired. Its
 last state is under the tag `js-final`.
 
+## What's new in 3.0.1
+
+- **Synchronet sysops can install it with one command**: the package now has an
+  `install-xtrn.ini`. See [the install guide](docs/INSTALLATION.md). Thanks to Rob Swindell for
+  suggesting it.
+
 ## What's new in 3.0
 
 - New HD, 24-bit and 256-color boards, music, sounds and mouse.

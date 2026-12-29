@@ -7,12 +7,12 @@ Unpack the archive for your system into a folder of its own, for example
 
 | Archive | Use on |
 |---|---|
-| `anetchess_v3.0.0_linux-x64-static.tar.gz` | 64-bit Linux (any distribution - no libraries needed) |
-| `anetchess_v3.0.0_linux-arm64-pi.tar.gz` | Raspberry Pi 3 or newer running 64-bit Raspberry Pi OS, other ARM64 Linux |
-| `anetchess_v3.0.0_win64.zip` | 64-bit Windows |
-| `anetchess_v3.0.0_win32.zip` | 32-bit Windows, or if the 64-bit one won't start |
-| `anetchess_v3.0.0_freebsd-x64.tar.gz` | 64-bit FreeBSD 14 or newer (no libraries needed) |
-| `anetchess_v3.0.0_macos.tar.gz` | macOS 11 or newer, Apple silicon or Intel |
+| `anetchess_v3.0.1_linux-x64-static.tar.gz` | 64-bit Linux (any distribution - no libraries needed) |
+| `anetchess_v3.0.1_linux-arm64-pi.tar.gz` | Raspberry Pi 3 or newer running 64-bit Raspberry Pi OS, other ARM64 Linux |
+| `anetchess_v3.0.1_win64.zip` | 64-bit Windows |
+| `anetchess_v3.0.1_win32.zip` | 32-bit Windows, or if the 64-bit one won't start |
+| `anetchess_v3.0.1_freebsd-x64.tar.gz` | 64-bit FreeBSD 14 or newer (no libraries needed) |
+| `anetchess_v3.0.1_macos.tar.gz` | macOS 11 or newer, Apple silicon or Intel |
 
 On Linux, make sure the program is executable: `chmod +x anetchess`.
 
@@ -29,18 +29,32 @@ runs as needs write access to it.
 ANetCHESS reads a **DOOR32.SYS** drop file and talks to the caller's socket
 through it. Pass the drop file with `-D`.
 
-### Synchronet (SCFG > External Programs > Online Programs)
+### Synchronet
+
+**The quick way:** put the files in `xtrn/anetchess`, go to Synchronet's `exec`
+directory and run (`./jsexec` on Linux and other Unix systems)
+
+    jsexec install-xtrn.js ../xtrn/anetchess
+
+or, as sysop while online, `;exec ?install-xtrn ../xtrn/anetchess`. It reads the
+door's `install-xtrn.ini`, asks which section you want it in, and adds it with
+the settings below. If ANetCHESS is already on your menu you don't need this:
+just replace the program.
+
+**By hand**, in SCFG > External Programs > Online Programs:
 
 | Setting | Value |
 |---|---|
 | Name | `ANetCHESS` |
 | Internal Code | `ACHESS` |
 | Start-up Directory | `../xtrn/anetchess` |
-| Command Line | `anetchess -D %f` (Windows: `anetchess.exe -D %f`) |
+| Command Line | `anetchess%. -D %f` |
 | Multiple Concurrent Users | Yes |
 | Native Executable/Script | Yes |
 | BBS Drop File Type | DOOR32.SYS |
 | Place Drop File In | Node Directory |
+
+Synchronet turns `%.` into `.exe` on Windows and into nothing elsewhere.
 
 Either way Synchronet runs a native door works: with the caller's socket
 named in DOOR32.SYS, or with the door's standard input/output connected to
