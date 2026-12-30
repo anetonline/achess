@@ -39,6 +39,12 @@ static void out_send(void)
     if (!g_outlen) return;
     g_sends++;
     g_out[g_outlen] = '\0';
+#ifdef _WIN32
+    /* not od_disp_emu() for a caller: it also draws all of it in the window on
+     * the BBS computer, letter by letter, and the caller waits for that */
+    if (od_control.baud) od_disp(g_out, (INT)g_outlen, FALSE);
+    else
+#endif
     od_disp_emu(g_out, TRUE);
     g_outlen = 0;
 }

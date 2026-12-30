@@ -1941,7 +1941,7 @@ tODResult ODComOpenFromExistingHandle(tPortHandle hPort,
 
       delay = sizeof(pPortInfo->old_delay);
       getsockopt(pPortInfo->socket, IPPROTO_TCP, TCP_NODELAY, (void*)&(pPortInfo->old_delay), &delay);
-      delay=FALSE;
+      delay=TRUE;   /* A-Net: send each screen update at once */
       setsockopt(pPortInfo->socket, IPPROTO_TCP, TCP_NODELAY, (void*)&delay, sizeof(delay));
 
       pPortInfo->TelnetInputState = kTelnetInputData;
