@@ -80,10 +80,12 @@ anetchess: {
         cmd: /path/to/anetchess/anetchess
         args: [ "-D", "{dropFilePath}" ]
         cwd: /path/to/anetchess
-        io: socket
+        io: stdio
     }
 }
 ```
+
+It has to be `io: stdio`: with `io: socket`, callers see a blank screen.
 
 ### Other BBS software
 
