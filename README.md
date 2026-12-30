@@ -4,6 +4,7 @@
 
 ![ANetCHESS](docs/images/title.png)
 
+
 | | |
 |---|---|
 | ![The board in HD](docs/images/board.png) | ![256 colors](docs/images/board-256.png) |
