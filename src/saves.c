@@ -6,6 +6,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <time.h>
 #ifdef _WIN32
 #include <process.h>
 #define getpid _getpid
@@ -27,7 +28,40 @@ static void path_of(const char *player, char *out, size_t n)       /* the same n
     safe[i] = 0;
     snprintf(out, n, "saves/%s.save", i ? safe : "player");
 }
-int save_put(const char *player, const ChessGame *g, const GameInfo *info)
+/* Whose save it is: the session that began or went on with the game last has
+ * its mark in the file.  An older one (a dropped line that lingers, another
+ * node) finds a mark that isn't its own: it can't write over the newer game,
+ * nor be paid for it. */
+#define LOCK "data/saves.lock"
+static char s_mark[48];
+static int s_fresh;                                         /* a new game: its first save replaces what is there */
+static int mark_read(const char *path, char *out, size_t n) /* 0: no save */
+{
+    static char line[256];
+    int start = 1;
+    FILE *f = fopen(path, "r");
+    out[0] = 0;
+    if (!f) return 0;
+    while (fgets(line, sizeof line, f)) {
+        int whole = strchr(line, '\n') != NULL;
+        line[strcspn(line, "\r\n")] = 0;
+        if (start && !strncmp(line, "mark=", 5)) { snprintf(out, n, "%.40s", line + 5); break; }
+        start = whole;
+    }
+    fclose(f);
+    return 1;
+}
+static void mark_new(char *out, size_t n)
+{
+    static unsigned count;
+    snprintf(out, n, "%lx-%lx-%lx-%x", (unsigned long)time(NULL), (unsigned long)clock(), (unsigned long)getpid(), ++count);
+}
+static int mine(const char *path)
+{
+    char m[48];
+    return s_fresh || (mark_read(path, m, sizeof m) && !strcmp(m, s_mark));
+}
+static int put(const char *player, const ChessGame *g, const GameInfo *info, const char *mark)
 {
     char path[128], tmp[160], fen[CHESS_FEN_MAX], u[6];
     FILE *f;
@@ -37,6 +71,7 @@ int save_put(const char *player, const ChessGame *g, const GameInfo *info)
     if (!(f = fopen(tmp, "w"))) return 0;
     chess_generate_fen(g, fen, sizeof fen);
     fprintf(f, "fen=%s\nmode=%s\nplayer_color=%c\ndifficulty=%s\npractice=%d\n", fen, info->mode == MODE_COMPUTER ? "computer" : "pvp", info->me, LEVEL_NAME[info->level], info->practice);
+    fprintf(f, "mark=%s\n", mark);
     if (info->start[0]) fprintf(f, "start=%s\n", info->start);
     fprintf(f, "moves=");
     for (i = 0; i < g->history_len; i++) { move_uci(&g->history[i].move, u); fprintf(f, "%s ", u); }
@@ -44,6 +79,37 @@ int save_put(const char *player, const ChessGame *g, const GameInfo *info)
     ok = !ferror(f);
     if (fclose(f) || !ok) { remove(tmp); return 0; }
     return replace_file(tmp, path);
+}
+void save_fresh(void) { s_fresh = 1; }
+int save_put(const char *player, const ChessGame *g, const GameInfo *info)
+{
+    char path[128], m[48];
+    void *l = lock_file(LOCK);
+    int ok = 0;
+    if (!l) return 0;
+    path_of(player, path, sizeof path);
+    if (!mine(path)) ok = -1;
+    else {
+        if (s_fresh) mark_new(m, sizeof m); else snprintf(m, sizeof m, "%s", s_mark);
+        if ((ok = put(player, g, info, m)) != 0) { snprintf(s_mark, sizeof s_mark, "%s", m); s_fresh = 0; }
+    }
+    unlock_file(l);
+    return ok;
+}
+int save_take(const char *player, ChessGame *g, GameInfo *info)
+{
+    char path[128], m[48];
+    void *l = lock_file(LOCK);
+    int ok = 0;
+    if (!l) return 0;
+    path_of(player, path, sizeof path);
+    if (save_load(player, g, info)) {
+        ok = 1; s_fresh = 0; mark_new(m, sizeof m);
+        if (put(player, g, info, m)) snprintf(s_mark, sizeof s_mark, "%s", m);
+        else mark_read(path, s_mark, sizeof s_mark);        /* a full disk: go on as it stands */
+    }
+    unlock_file(l);
+    return ok;
 }
 int save_load(const char *player, ChessGame *g, GameInfo *info)
 {
@@ -80,7 +146,17 @@ int save_load(const char *player, ChessGame *g, GameInfo *info)
     free(t);
     return ok;
 }
-void save_drop(const char *player) { char p[128]; path_of(player, p, sizeof p); remove(p); }
+int save_end(const char *player)
+{
+    char p[128];
+    void *l = lock_file(LOCK);
+    int ok;
+    if (!l) return 0;
+    path_of(player, p, sizeof p);
+    if ((ok = mine(p)) != 0) { remove(p); s_fresh = 1; }
+    unlock_file(l);
+    return ok;
+}
 int save_exists(const char *player)
 {
     char p[128];

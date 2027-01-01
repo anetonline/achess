@@ -464,6 +464,8 @@ static void da_reply(int priv, const long *v, int nv, int final)
             if (v[i] == 8) g_caps.keys = 1;
             if (v[i] == 9) g_caps.pads = 1;
         }
+    } else if (final == 'n' && priv == '=' && nv >= 3 && v[0] == 3) {     /* CSI = 3 ; height ; width n: the cell size; CSI 6 t knows better */
+        if (!g_caps.cell_h) { g_caps.cell_h = (int)v[1]; g_caps.cell_w = (int)v[2]; }
     } else if (final == 'n' && priv == '=' && nv >= 3 && v[0] == 7) {
         /* audio: 7;102;avail answers the MIDI query; 7;<channel>;<state> is a
          * channel's state (sent by itself when an armed channel goes idle) */

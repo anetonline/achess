@@ -61,7 +61,10 @@ void daily_get(const char *name, long day, DailyRow *r)
     free(a);
     memset(r, 0, sizeof *r); snprintf(r->name, sizeof r->name, "%s", name); r->day = day; r->streak = streak;
 }
-int daily_put(const DailyRow *r)
+/* r was made from `was`: if the file no longer says so, another session has
+ * been at it, and this one doesn't get to play the day over */
+static int same(const DailyRow *a, const DailyRow *b) { return a->day == b->day && a->score == b->score && a->step == b->step && a->tries == b->tries && a->solved == b->solved && a->seen == b->seen; }
+int daily_put(DailyRow *was, const DailyRow *r)
 {
     DailyRow *a = malloc(sizeof *a * MAX);
     void *l = a ? lock_file(LOCK) : NULL;
@@ -69,9 +72,11 @@ int daily_put(const DailyRow *r)
     if (l) {
         n = load(a);
         for (i = 0; i < n; i++) if (!strcmp(a[i].name, r->name)) break;
+        if (i < n && (a[i].day > r->day || (a[i].day == r->day && !same(&a[i], was)))) { unlock_file(l); free(a); return -1; }
         if (i == MAX) { int k; for (i = k = 0; k < n; k++) if (a[k].day < a[i].day) i = k; }      /* full: the one who was here longest ago */
         a[i] = *r; if (i == n) n++;
         ok = store(a, n);
+        if (ok) *was = *r;
         unlock_file(l);
     }
     free(a);

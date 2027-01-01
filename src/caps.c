@@ -30,6 +30,14 @@ static int list_wait(int ms)
     while (g_caps.cache_replies == before && term_now() < end && term_online()) term_key(50);
     return g_caps.cache_replies != before;
 }
+/* the same, but no longer than until *flag is set */
+static int list_wait_or(int ms, const int *flag)
+{
+    int before = g_caps.cache_replies;
+    uint64_t end = term_now() + (uint64_t)ms;
+    while (g_caps.cache_replies == before && !*flag && term_now() < end && term_online()) term_key(50);
+    return g_caps.cache_replies != before;
+}
 
 void caps_detect(void)
 {
@@ -49,9 +57,11 @@ void caps_detect(void)
     /* SyncTERM 1.1 and later ignore an APC they don't know.  Each of these
      * needs its cache working (SyncTERM drops every APC otherwise), so the
      * listing is the test. */
-    term_ctl(APC "VER" ST "\x1b[16t" APC "C;L;anetchess-*.mid" ST);
-    s_cache = list_wait(1500);
-    if (!s_cache) return;
+    term_ctl(APC "VER" ST APC "C;L;anetchess-*.mid" ST "\x1b[=3n\x1b[16t");
+    /* two ways to ask for the cell size: SyncTERM 1.10 answers only the first */
+    /* replies come in order, and the cell size is no APC: once it's here, a
+     * listing that isn't never will be.  A slow line gets its time. */
+    s_cache = list_wait_or(6000, &g_caps.cell_h);
     if (g_caps.rev_major >= 2 || (g_caps.rev_major == 1 && g_caps.rev_minor >= 333))
         term_ctl(APC "Q;midi" ST);                    /* can this session play MIDI? */
     if (g_caps.rev_major >= 2 || (g_caps.rev_major == 1 && g_caps.rev_minor >= 329))
@@ -68,7 +78,7 @@ void caps_start(void)
         term_ctl("\x1b[?33h\x1b[?35h");
         term_set_ice(1);
         s_ice = 1;
-        if (g_caps.rev_major >= 2) { term_set_sync(1); s_sync = 1; }   /* synchronized output: 2.0 */
+        if (g_caps.rev_major >= 2 || strstr(g_caps.ident, "RGTERM")) { term_set_sync(1); s_sync = 1; }   /* synchronized output: SyncTERM 2.0, RGTerm */
     }
 }
 
@@ -116,9 +126,11 @@ static const HdSheet *sheet(void)
     return NULL;
 }
 static int cell_ok(void) { return sheet() != NULL; }
+/* the image buffers, masks and pastes: CTerm 1.329, which is SyncTERM 1.10 (RGTerm says 1.333) */
+static int hd_version(void) { return g_caps.rev_major >= 2 || (g_caps.rev_major == 1 && g_caps.rev_minor >= 329); }
 int caps_can_hd(void)
 {
-    return g_caps.cterm && g_caps.ctda && g_caps.pixels && g_caps.ext_pal && s_cache && !s_hd_failed && g_caps.rev_major >= 2 && cell_ok();
+    return g_caps.cterm && g_caps.ctda && g_caps.pixels && g_caps.ext_pal && s_cache && !s_hd_failed && hd_version() && cell_ok();
 }
 
 /* Why this SyncTERM can't show HD, and what to do about it: up to 58
@@ -126,7 +138,7 @@ int caps_can_hd(void)
 const char *caps_hd_why_not(void)
 {
     if (!g_caps.cterm || caps_can_hd()) return NULL;
-    if (!g_caps.ctda || g_caps.rev_major < 2) return "HD needs SyncTERM 2.0 or newer.";
+    if (!g_caps.ctda || !hd_version()) return "HD needs a newer SyncTERM (1.10 or later).";
     if (!g_caps.pixels || !g_caps.ext_pal) return "HD needs SyncTERM running in a window, not text mode.";
     if (!s_cache || s_hd_failed) return "HD is off: SyncTERM couldn't save the art in its cache.";
     if (g_caps.cell_w <= 0 || g_caps.cell_h <= 0) return "HD is off: SyncTERM didn't give its character size.";

@@ -68,6 +68,7 @@ sysop shares scores, every BBS on the right. Left and Right change boards.
 
 ## Graphics and sound
 
-The door finds out by itself what your terminal can do. SyncTERM 2.0 gets the HD
-board, music and sounds; other terminals get 24-bit, 256 or 16 colors. Options
+The door finds out by itself what your terminal can do. SyncTERM (1.10 or
+newer) and RGTerm get the HD board and sounds, and with SyncTERM 2.0 or RGTerm
+music too; other terminals get 24-bit, 256 or 16 colors. Options
 changes it.

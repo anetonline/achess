@@ -8,7 +8,7 @@
 | | |
 |---|---|
 | ![The board in HD](docs/images/board.png) | ![256 colors](docs/images/board-256.png) |
-| The board in HD (SyncTERM 2.0) | The same game in 256 colors |
+| The board in HD (SyncTERM 1.10+, RGTerm) | The same game in 256 colors |
 | ![The Daily Challenge](docs/images/daily.png) | ![Leaders](docs/images/leaders.png) |
 | The Daily Challenge | Your BBS beside all the others |
 
@@ -21,7 +21,8 @@
   today's challenge.
 - **All the rules**, draws included, checked against another chess program over
   2.9 million positions.
-- **HD board, music and sounds** in SyncTERM 2.0; 24-bit, 256 and 16 colors
+- **HD board, music and sounds** in SyncTERM and RGTerm (HD from
+  SyncTERM 1.10, music from 2.0); 24-bit, 256 and 16 colors
   everywhere else.
 - Mouse, arrows, or typed moves (`e2e4`, `Nf3`, `O-O`). Legal moves are shown.
 - **Every move is saved.** A dropped call loses nothing.
@@ -51,6 +52,14 @@ progress carry over.
 
 **The JavaScript version** for Synchronet that used to live here is retired. Its
 last state is under the tag `js-final`.
+
+## What's new in 3.0.3
+
+- HD now works in SyncTERM 1.10a and in RGTerm too, not only in SyncTERM 2.0.
+- Fixes for a player who is on two nodes at once: the newest call carries on, and the
+  older one says so and stops. Nobody gets locked out.
+- On a slow line a caller no longer misses out on HD, sound and music because the
+  terminal's answer came late.
 
 ## What's new in 3.0.2
 

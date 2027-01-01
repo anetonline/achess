@@ -10,6 +10,7 @@ program is run as a prefix: tests/play.py arch -x86_64 ./anetchess"""
 import atexit, glob, os, re, select, shutil, socket, subprocess, sys, tempfile, time
 
 APC, ST = b"\x1b_SyncTERM:", b"\x1b\\"
+REV, VER = (b"1;333", b"RGTERM v1.17 (Linux)") if os.environ.get("PLAY_AS") == "rgterm" else (b"1;332", b"SyncTERM 1.10a") if os.environ.get("PLAY_AS") == "1.10" else (b"2;0", b"SyncTERM 2.0")      # who answers
 
 
 class Call:
@@ -53,15 +54,18 @@ class Call:
             elif not self.hd:
                 continue
             elif end == b"c" and pre == b"":
-                out += b"\x1b[=67;84;101;114;109;2;0c"
+                out += b"\x1b[=67;84;101;114;109;%sc" % REV
             elif end == b"c" and pre == b"<":
                 out += b"\x1b[<0;1;2;3;4;6;7c"
+            elif end == b"n" and pre == b"=" and arg == b"3":
+                out += b"\x1b[=3;%d;%dn" % (self.hd[1], self.hd[0])
             elif end == b"t" and arg == b"16":
-                out += b"\x1b[6;%d;%dt" % (self.hd[1], self.hd[0])
+                if VER != b"SyncTERM 1.10a":               # it has no answer to this one
+                    out += b"\x1b[6;%d;%dt" % (self.hd[1], self.hd[0])
             elif apc and apc.startswith(b"SyncTERM:"):
                 part = apc.split(b";")
                 if apc == b"SyncTERM:VER":
-                    out += APC + b"VER;SyncTERM 2.0" + ST
+                    out += APC + b"VER;" + VER + ST
                 elif apc == b"SyncTERM:Q;JXL":
                     out += b"\x1b[=1;1-n"
                 elif apc == b"SyncTERM:Q;midi":
@@ -175,6 +179,46 @@ time.sleep(2)
 if c.p.poll() is None:
     c.fail("still running after Quit")
 
+print("the same player on two nodes")
+with open(os.path.join(home, "saves", "Twice.save"), "w") as f:
+    f.write("ANETCHESS 3\nplayer=Twice\nfen=r1bqkb1r/pppp1ppp/2n2n2/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR w KQkq - 4 4\n"
+            "mode=computer\nplayer_color=w\ndifficulty=Master\npractice=0\n")
+a, b = Call(cmd, name="Twice"), Call(cmd, name="Twice")
+a.enter()
+b.enter()
+a.key(b"C")
+a.until("Computer .Master", 15, "the game on the first node")
+time.sleep(1)
+b.key(b"C")
+b.until("Computer .Master", 15, "and on the second")
+time.sleep(1)
+a.key(b"h5f7")
+a.until("ON ANOTHER NODE", 20, "the first one is told it moved on")
+b.key(b"h5f7")
+b.until("Checkmate! You win", 20, "the second one wins")
+time.sleep(1)
+b.key(b"\r")
+b.until(r"\+200 points: 200 in your career", 15, "and is paid once")
+a.key(b"q")
+a.until("Play the computer", 10, "back")
+if "Continue your game" in a.text():
+    a.fail("the finished game came back")
+a.key(b"P")
+a.until("How strong", 10, "a new game on the first node")
+a.key(b"1W\r")
+a.until("Computer .Rookie", 15, "the board")
+time.sleep(1)
+a.key(b"e2e4")
+a.until("e4", 30, "is played as ever")
+time.sleep(3)
+a.hang_up()
+b.hang_up()
+c = Call(cmd, name="Twice")
+c.enter()
+c.key(b"C")
+c.until("e4", 15, "and is there after a hang-up")
+c.hang_up()
+
 print("two callers in a match")
 a, b = Call(cmd, name="Alice"), Call(cmd, name="Bob")
 a.enter()
@@ -217,7 +261,11 @@ for cell in ((8, 16), (9, 16), (8, 14), (8, 8)):
     print("HD, %dx%d characters" % cell)
     c = Call(cmd, hd=cell, name="Hd%d%d" % cell)
     c.enter()
-    c.until(lambda: re.search(rb"QueueMIDI;", c.raw), 30, "with music")
+    if VER == b"SyncTERM 1.10a":                       # it has no MIDI
+        c.until(lambda: time.sleep(3) or True, 9, "no music, and none sent")
+        if b"QueueMIDI" in c.raw: sys.exit("FAILED: music sent to a SyncTERM 1.10")
+    else:
+        c.until(lambda: re.search(rb"QueueMIDI;", c.raw), 30, "with music")
     c.key(b"P")
     c.until("How strong", 10, "a new game")
     c.key(b"1W\r")

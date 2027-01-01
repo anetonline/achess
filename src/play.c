@@ -30,11 +30,23 @@ static uint8_t s_note_color;
 static Match s_match;                                       /* the match on the board; s_side: 0 White, 1 Black */
 static int s_side, s_there;                                 /* s_there: the other one is looking at it too */
 static int (*s_tick)(void);                                 /* what to look out for while the player thinks */
-static DailyRow s_day;                                      /* Today's Challenge, as it stands */
+static DailyRow s_day, s_day_was;                                      /* Today's Challenge, as it stands */
 static int s_queued, s_scroll;                              /* a key pressed while the computer thought; moves scrolled back */
 
 void play_start(const char *player) { snprintf(s_player, sizeof s_player, "%s", player); }
 long play_worth(int level, int draw) { return points_value_computer(level, draw ? OUTCOME_DRAW : OUTCOME_WIN); }
+static int s_taken;                                         /* this player has gone on with it in a newer session */
+static void keep(void) { if (save_put(s_player, &g, &s_info) < 0) s_taken = 1; }
+static int day_keep(const DailyRow *r) { int k = daily_put(&s_day_was, r); if (k < 0) s_taken = 1; return k; }
+static void elsewhere(void)
+{
+    if (!term_online()) return;
+    ui_page(" ON ANOTHER NODE ");
+    scr_center(9, "You came in again, and this game went with you.", ATTR(YELLOW, BLACK));
+    scr_center(11, "Nothing is lost: go on with it there, or from the main menu here.", ATTR(GRAY, BLACK));
+    ui_footer("Any key or a click goes back"); hot_area(1, 1, 80, 24, KEY_ESC); scr_flush();
+    ui_key(IDLE_MS);
+}
 static int my_turn(void) { return s_info.mode == MODE_TWO || g.turn == s_info.me; }
 static void note(uint8_t color, const char *t) { snprintf(s_note, sizeof s_note, "%s", t); s_note_color = color; }
 
@@ -188,7 +200,7 @@ static void make(const ChessMove *m)
     if (castle) board_slide(SQ64(row | (castle & CHESS_KSIDE_CASTLE ? 7 : 0)), SQ64(row | (castle & CHESS_KSIDE_CASTLE ? 5 : 3)));
     chess_make_move(&g, &v);
     last_marks();
-    if (s_info.mode == MODE_COMPUTER || s_info.mode == MODE_TWO) save_put(s_player, &g, &s_info);
+    if (s_info.mode == MODE_COMPUTER || s_info.mode == MODE_TWO) keep();
     snd_sfx(chess_king_attacked(&g, g.turn) ? SFX_CHECK : v.promotion ? SFX_CROWN : castle ? SFX_CASTLE : v.captured ? SFX_TAKE : SFX_MOVE);
 }
 /* asks in the side panel; 0: no */
@@ -306,7 +318,7 @@ static void take_back(void)
     int n = s_info.mode == MODE_TWO ? 1 : g.turn == s_info.me ? 2 : 1;
     if (g.history_len < n) { note(ATTR(GRAY, BLACK), "There is nothing to take back."); snd_sfx(SFX_BAD); return; }
     while (n--) chess_undo_move(&g, NULL);
-    last_marks(); s_typed[0] = 0; save_put(s_player, &g, &s_info);
+    last_marks(); s_typed[0] = 0; keep();
     note(ATTR(GRAY, BLACK), "Taken back."); snd_sfx(SFX_MOVE);
 }
 static int draw_offered(void)                               /* does the computer take it? */
@@ -329,7 +341,7 @@ static int finished(int how)                                /* 1: another one li
     long pts = 0, total = 0;
     s_pick = s_hint_a = s_hint_b = s_cur = -1; s_typed[0] = 0;
     won = !draw_ && loser != s_info.me;
-    save_drop(s_player);
+    if (!save_end(s_player)) { elsewhere(); return 0; }
     if (s_info.mode == MODE_COMPUTER && !s_info.practice) {
         PointsRow *r = malloc(sizeof *r * 1024);
         int i, n;
@@ -494,6 +506,7 @@ static int table(void)                                      /* END_* */
     s_queued = 0; s_tick = news;
     while (term_online()) {
         int k;
+        if (s_taken) return END_LEFT;
         if (game_over(&g)) return END_BOARD;
         if (!my_turn()) { g_ui_hover = NULL; s_cur = -1; computer(); footer(); continue; }
         k = human(&m);
@@ -562,7 +575,7 @@ static int one_puzzle(void)                            /* 1: done, right or not;
     if (!chess_load_fen(&g, g_puzzle[daily_index(s_day.day)][s_day.step])) return 0;
     s_tick = NULL; s_info.me = g.turn; s_flip = g.turn == CHESS_BLACK; last_marks(); s_cur = -1; s_typed[0] = 0; s_queued = 0;
     note(ATTR(GRAY, BLACK), fresh ? "Find the mate. Quick answers score more." : "Welcome back.");
-    s_day.seen = 1; daily_put(&s_day);
+    s_day.seen = 1; if (day_keep(&s_day) < 0) return 0;
     open_board(); snd_sfx(SFX_START);
     start = term_now();
     while (!right && s_day.tries < 3) {
@@ -571,7 +584,7 @@ static int one_puzzle(void)                            /* 1: done, right or not;
         if (!k || k == 'L' || k == 'Q' || k == KEY_ESC) return 0;
         if (k != 1) continue;
         if (!right_move(&m)) {
-            s_pick = -1; s_typed[0] = 0; s_day.tries++; daily_put(&s_day);      /* counted at once: hanging up doesn't undo it */
+            s_pick = -1; s_typed[0] = 0; s_day.tries++; if (day_keep(&s_day) < 0) return 0;      /* counted at once: hanging up doesn't undo it */
             why_not(&m); footer(); continue;
         }
         note(ATTR(LGREEN, BLACK), ""); make(&m);
@@ -583,7 +596,7 @@ static int one_puzzle(void)                            /* 1: done, right or not;
     else { note(ATTR(YELLOW, BLACK), "Here is how."); draw(); term_sleep(900); answer(); }
     s_day.score += pts;
     if (s_day.step == PUZZLES - 1) s_day.streak++;
-    { DailyRow r = s_day; r.step++; r.tries = r.seen = 0; daily_put(&r); if (r.step == PUZZLES) { hub_queue(s_player, r.score, HUB_TODAY); hub_spawn_sync(); } }      /* the panel still shows this one */
+    { DailyRow r = s_day; int k; r.step++; r.tries = r.seen = 0; k = day_keep(&r); if (k < 0) return 0; if (k && r.step == PUZZLES) { hub_queue(s_player, r.score, HUB_TODAY); hub_spawn_sync(); } }      /* the panel still shows this one */
     if (right) snprintf(b, sizeof b, "Checkmate! +%ld points", pts);
     else snprintf(b, sizeof b, "It was %s.", g.history_len ? s_san[0] : "there");
     note(right ? ATTR(LGREEN, BLACK) : ATTR(YELLOW, BLACK), b);
@@ -594,9 +607,9 @@ static int one_puzzle(void)                            /* 1: done, right or not;
 void play_daily(void)
 {
     memset(&s_info, 0, sizeof s_info); s_info.mode = MODE_DAILY;
-    daily_get(s_player, daily_today(), &s_day);
+    daily_get(s_player, daily_today(), &s_day); s_day_was = s_day; s_taken = 0;
     if (s_day.step < PUZZLES) snd_music(MUS_PUZZLE);
-    while (s_day.step < PUZZLES) if (!one_puzzle()) { ui_forget(); snd_music(MUS_MENU); return; }
+    while (s_day.step < PUZZLES) if (!one_puzzle()) { if (s_taken) elsewhere(); ui_forget(); snd_music(MUS_MENU); return; }
     snd_music(MUS_MENU); leaders(s_player, 2); ui_forget();
 }
 /* ------------------------------------------------------------------ */
@@ -741,6 +754,7 @@ static void run(void)
         s_flip = s_info.mode == MODE_COMPUTER && s_info.me == CHESS_BLACK;
         note(ATTR(GRAY, BLACK), g.history_len ? "Welcome back." : my_turn() ? "Your move. Click, or arrows and Enter." : "");
         how = table();
+        if (s_taken) { elsewhere(); break; }
         if (how == END_LEFT || !term_online()) break;
         if (!finished(how)) break;
         if (s_info.mode == MODE_COMPUTER) s_info.me = s_info.me == CHESS_WHITE ? CHESS_BLACK : CHESS_WHITE;      /* the other side this time */
@@ -748,5 +762,5 @@ static void run(void)
     }
     ui_forget(); snd_music(MUS_MENU);
 }
-void play_new(const GameInfo *info) { s_info = *info; s_info.start[0] = 0; chess_init(&g); run(); }
-void play_saved(void) { if (save_load(s_player, &g, &s_info)) run(); }
+void play_new(const GameInfo *info) { s_taken = 0; save_fresh(); s_info = *info; s_info.start[0] = 0; chess_init(&g); run(); }
+void play_saved(void) { s_taken = 0; if (save_take(s_player, &g, &s_info)) run(); }
